@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="GPA & CGPA Calculator — Track semester grades, compute running CGPA, simulate future grades with What-If mode, and download your full history." />
+  <title>GradeWise — GPA & CGPA Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<nav id="sidenav">
+  <div class="nav-logo">
+    <h1>📐 GradeWise</h1>
+    <span>GPA · CGPA · Planner</span>
+  </div>
+  <div class="nav-links">
+    <div class="nav-section-label">Main</div>
+    <a class="nav-link active" onclick="navigate('calculator')" data-page="calculator"><span class="icon">🧮</span> Calculator</a>
+    <a class="nav-link" onclick="navigate('whatif')" data-page="whatif"><span class="icon">🔮</span> What-If Mode</a>
+    <div class="nav-divider"></div>
+    <div class="nav-section-label">Records</div>
+    <a class="nav-link" onclick="navigate('history')" data-page="history"><span class="icon">📋</span> History</a>
+    <div class="nav-divider"></div>
+    <div class="nav-section-label">Info</div>
+    <a class="nav-link" onclick="navigate('about')" data-page="about"><span class="icon">ℹ️</span> About</a>
+    <a class="nav-link" onclick="navigate('help')" data-page="help"><span class="icon">❓</span> Help</a>
+  </div>
+  <div class="nav-footer">
+    <p>GradeWise v1.0<br>All data stored locally.<br>No account needed.</p>
+  </div>
+</nav>
+<div id="overlay" onclick="closeNav()"></div>
+<button id="nav-toggle" onclick="toggleNav()" aria-label="Toggle navigation">☰</button>
+
+<main id="main">
+  <!-- CALCULATOR PAGE -->
+  <section id="page-calculator" class="page active">
+    <div class="page-header">
+      <div><h2>📊 GPA Calculator</h2><p>Add subjects, assign grades and credits — see results instantly.</p></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-label">Semester GPA</div><div class="stat-value" id="sem-gpa">—</div><div class="stat-sub">Current semester</div></div>
+      <div class="stat-card purple"><div class="stat-label">CGPA</div><div class="stat-value" id="cgpa-val">—</div><div class="stat-sub">Cumulative all semesters</div></div>
+      <div class="stat-card green"><div class="stat-label">Total Credits</div><div class="stat-value" id="total-credits">0</div><div class="stat-sub">All semesters</div></div>
+      <div class="stat-card amber"><div class="stat-label">Subjects</div><div class="stat-value" id="total-subjects">0</div><div class="stat-sub">Current semester</div></div>
+    </div>
+    <div class="card" id="cgpa-progress-card" style="display:none">
+      <div class="card-title"><div class="dot"></div>CGPA Progress</div>
+      <div id="progress-label" style="font-size:0.82rem;color:var(--text2);margin-bottom:8px;"></div>
+      <div class="progress-wrap"><div class="progress-bar" id="cgpa-progress-bar"></div></div>
+    </div>
+    <div class="card">
+      <div class="sem-selector">
+        <label for="sem-select">📅 Semester:</label>
+        <select id="sem-select" style="width:auto;min-width:160px;" onchange="switchSemester()">
+          <option value="1">Semester 1</option><option value="2">Semester 2</option>
+          <option value="3">Semester 3</option><option value="4">Semester 4</option>
+          <option value="5">Semester 5</option><option value="6">Semester 6</option>
+          <option value="7">Semester 7</option><option value="8">Semester 8</option>
+        </select>
+        <span id="sem-gpa-chip" class="chip chip-blue" style="display:none"></span>
+      </div>
+      <div class="card-title"><div class="dot"></div>Add Subject</div>
+      <div class="form-row" id="add-subject-row">
+        <div><label for="inp-name">Subject Name</label><input id="inp-name" type="text" placeholder="e.g. Data Structures" /></div>
+        <div><label for="inp-credit">Credits</label><input id="inp-credit" type="number" min="1" max="10" placeholder="3" /></div>
+        <div>
+          <label for="inp-grade">Grade / Marks</label>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input id="inp-grade" type="text" placeholder="e.g. 64, B+, A" autocomplete="off" oninput="onGradeInput()" style="padding-right:52px;" />
+            <span id="grade-badge" style="position:absolute;right:8px;font-size:0.75rem;font-weight:700;color:var(--accent3);pointer-events:none;"></span>
+          </div>
+        </div>
+        <div><label>&nbsp;</label><button class="btn btn-primary" onclick="addSubject()">➕ Add</button></div>
+      </div>
+      <div class="divider"></div>
+      <div class="subject-list" id="subject-list">
+        <div class="empty-state" id="empty-subjects"><div class="icon">📚</div><p>No subjects added yet.<br>Add your first subject above.</p></div>
+      </div>
+    </div>
+    <div class="actions-bar">
+      <button class="btn btn-ghost btn-sm" onclick="clearSemester()">🗑️ Clear Semester</button>
+      <button class="btn btn-ghost btn-sm" onclick="saveSemesterToHistory()">💾 Save to History</button>
+      <button class="btn btn-success btn-sm" onclick="navigate('whatif')">🔮 Open What-If</button>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--accent3)"></div>Grade Scale Reference</div>
+      <table class="grade-table">
+        <thead><tr><th>Grade</th><th>Symbol</th><th>Grade Points</th><th>Remark</th></tr></thead>
+        <tbody>
+          <tr><td>O</td><td>Outstanding</td><td>10</td><td><span class="chip chip-green">Excellent</span></td></tr>
+          <tr><td>A+</td><td>Excellent</td><td>9</td><td><span class="chip chip-green">Very Good</span></td></tr>
+          <tr><td>A</td><td>Very Good</td><td>8</td><td><span class="chip chip-blue">Good</span></td></tr>
+          <tr><td>B+</td><td>Good</td><td>7</td><td><span class="chip chip-blue">Above Avg</span></td></tr>
+          <tr><td>B</td><td>Average</td><td>6</td><td><span class="chip chip-amber">Average</span></td></tr>
+          <tr><td>C</td><td>Pass</td><td>5</td><td><span class="chip chip-amber">Pass</span></td></tr>
+          <tr><td>P</td><td>Pass (min)</td><td>4</td><td><span class="chip chip-amber">Minimum</span></td></tr>
+          <tr><td>F</td><td>Fail</td><td>0</td><td><span class="chip chip-red">Fail</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- WHAT-IF PAGE -->
+  <section id="page-whatif" class="page">
+    <div class="page-header"><div><h2>🔮 What-If Mode</h2><p>Simulate future semesters to plan your graduation CGPA.</p></div></div>
+    <div class="alert alert-warn">⚠️ This is a simulation. Your actual saved data is not affected.</div>
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-label">Current CGPA</div><div class="stat-value" id="wi-current-cgpa">—</div><div class="stat-sub">From your records</div></div>
+      <div class="stat-card purple"><div class="stat-label">Completed Credits</div><div class="stat-value" id="wi-done-credits">0</div><div class="stat-sub">Saved semesters</div></div>
+      <div class="stat-card amber"><div class="stat-label">Simulated CGPA</div><div class="stat-value" id="wi-sim-cgpa">—</div><div class="stat-sub">With future semesters</div></div>
+      <div class="stat-card green"><div class="stat-label">Target CGPA</div><div class="stat-value" id="wi-target-val">8.0</div><div class="stat-sub"><input type="range" id="wi-target" min="4" max="10" step="0.1" value="8" style="width:80px;" oninput="updateWiTarget(this.value)" /></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--accent4)"></div>Future Semesters</div>
+      <div id="wi-rows"><div class="empty-state" id="wi-empty"><div class="icon">🔮</div><p>Add future semesters to simulate your CGPA.</p></div></div>
+      <div class="actions-bar" style="margin-top:14px;margin-bottom:0;">
+        <button class="btn btn-amber btn-sm" onclick="addWiRow()">➕ Add Future Semester</button>
+        <button class="btn btn-primary btn-sm" onclick="calculateWhatIf()">⚡ Simulate</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearWhatIf()">🗑️ Clear</button>
+      </div>
+    </div>
+    <div id="wi-result-block" style="display:none">
+      <div class="whatif-result">
+        <div style="font-size:0.78rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;">Projected Graduation CGPA</div>
+        <div class="big-gpa" id="wi-final-cgpa">—</div>
+        <div style="margin-top:12px;font-size:0.85rem;color:var(--text2)" id="wi-verdict"></div>
+        <div class="progress-wrap" style="margin-top:14px;"><div class="progress-bar" id="wi-progress" style="background:linear-gradient(90deg,#d97706,#f59e0b);"></div></div>
+        <div style="font-size:0.75rem;color:var(--text3);margin-top:6px;">Out of 10.0</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY PAGE -->
+  <section id="page-history" class="page">
+    <div class="page-header">
+      <div><h2>📋 Calculation History</h2><p>View and download your saved semester records.</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn btn-success btn-sm" onclick="downloadHistory()">⬇️ Download CSV</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadHistoryJSON()">⬇️ Download JSON</button>
+        <button class="btn btn-danger btn-sm" onclick="clearHistory()">🗑️ Clear History</button>
+      </div>
+    </div>
+    <div id="history-content">
+      <div class="empty-state" id="history-empty"><div class="icon">📋</div><p>No history yet. Save your first semester from the Calculator page!</p></div>
+    </div>
+  </section>
+
+  <!-- ABOUT PAGE -->
+  <section id="page-about" class="page">
+    <div class="page-header"><div><h2>ℹ️ About GradeWise</h2><p>Your smart academic performance tracker.</p></div></div>
+    <div class="alert alert-success">🎓 Built for students who want clarity on their academic journey.</div>
+    <div class="feature-grid">
+      <div class="feature-item"><div class="feature-icon">🧮</div><h4>Instant GPA Calc</h4><p>Add subjects with credits and grades. See your semester GPA update in real time.</p></div>
+      <div class="feature-item"><div class="feature-icon">📈</div><h4>Running CGPA</h4><p>Track your cumulative GPA across all semesters. Save each semester to build history.</p></div>
+      <div class="feature-item"><div class="feature-icon">🔮</div><h4>What-If Mode</h4><p>Simulate future semesters and see if you can hit your target CGPA by graduation.</p></div>
+      <div class="feature-item"><div class="feature-icon">📋</div><h4>History & Export</h4><p>All records saved in your browser. Download as CSV or JSON anytime.</p></div>
+      <div class="feature-item"><div class="feature-icon">📱</div><h4>Works Everywhere</h4><p>Responsive design for mobile, tablet, and desktop. No app install needed.</p></div>
+      <div class="feature-item"><div class="feature-icon">🔒</div><h4>100% Private</h4><p>All data lives in your browser's localStorage. Nothing sent to any server.</p></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>Formula Used</div>
+      <div class="alert alert-info" style="font-size:0.9rem;line-height:1.8;">
+        <div>
+          <b>Semester GPA</b> = Σ(Grade Points × Credits) ÷ Σ(Credits)<br>
+          <b>CGPA</b> = Σ(Semester GPA × Semester Credits) ÷ Σ(All Credits)<br>
+          <i style="font-size:0.78rem;opacity:0.75;">Grade scale: O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0</i>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--accent2)"></div>Tech Stack</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <span class="chip chip-blue">HTML5</span><span class="chip chip-purple">CSS3</span>
+        <span class="chip chip-amber">Vanilla JS</span><span class="chip chip-green">localStorage</span>
+        <span class="chip chip-blue">Responsive</span><span class="chip chip-green">No Server</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- HELP PAGE -->
+  <section id="page-help" class="page">
+    <div class="page-header"><div><h2>❓ Help & Guide</h2><p>Everything you need to know about GradeWise.</p></div></div>
+    <div class="card">
+      <div class="help-section">
+        <h3>🧮 How to Calculate GPA</h3>
+        <ol>
+          <li>Go to the <b>Calculator</b> page.</li>
+          <li>Select the semester you're entering grades for.</li>
+          <li>Enter a subject name, its credit hours, and the grade received.</li>
+          <li>Click <b>➕ Add</b> — the GPA updates instantly.</li>
+          <li>Repeat for all subjects in that semester.</li>
+          <li>Click <b>💾 Save to History</b> to record this semester permanently.</li>
+        </ol>
+      </div>
+      <div class="divider"></div>
+      <div class="help-section">
+        <h3>📈 How CGPA is Tracked</h3>
+        <p>CGPA is computed across all saved semesters. Each semester's GPA is weighted by its total credit hours. After saving at least one semester, the CGPA stat and progress bar appear at the top of the Calculator page.</p>
+      </div>
+      <div class="divider"></div>
+      <div class="help-section">
+        <h3>🔮 Using What-If Mode</h3>
+        <ol>
+          <li>Go to <b>What-If Mode</b>.</li>
+          <li>Your current CGPA from saved history is shown automatically.</li>
+          <li>Click <b>➕ Add Future Semester</b> and enter expected credits and GPA.</li>
+          <li>Set your <b>Target CGPA</b> with the slider.</li>
+          <li>Click <b>⚡ Simulate</b> to see your projected graduation CGPA.</li>
+        </ol>
+      </div>
+      <div class="divider"></div>
+      <div class="help-section">
+        <h3>⬇️ Downloading History</h3>
+        <ul>
+          <li><b>CSV</b>: Opens in Excel, Google Sheets, or any spreadsheet tool.</li>
+          <li><b>JSON</b>: Raw structured data for developers or backup.</li>
+          <li>Both files include semester, subjects, grades, credits, and GPA.</li>
+        </ul>
+      </div>
+      <div class="divider"></div>
+      <div class="help-section">
+        <h3>⚙️ Tips & Tricks</h3>
+        <ul>
+          <li>Switch between semesters using the dropdown — each has its own subject list.</li>
+          <li>Use "Clear Semester" to reset only the current semester without affecting history.</li>
+          <li>Data is auto-saved in your browser — refreshing the page won't lose data.</li>
+          <li>Press <b>Enter</b> after each field to quickly move to the next one.</li>
+        </ul>
+      </div>
+      <div class="alert alert-warn" style="margin-top:16px;">💡 <b>Tip:</b> Use incognito mode if you want a fresh start without deleting history.</div>
+    </div>
+  </section>
+</main>
+
+<div id="cgpa-widget" style="display:none">🎓 CGPA: <span class="val" id="widget-cgpa">—</span></div>
+<div id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
